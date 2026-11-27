@@ -467,6 +467,36 @@ export function InvitationStudio() {
     }
   }
 
+  async function removeHeaderImage() {
+    if (!token || !id) return
+    setHeaderUploadErr(null)
+    setHeaderUploading(true)
+    try {
+      const nextSettings: InvitationSettings = {
+        ...settings,
+        header_image_url: undefined,
+        flow_layout: { nodes: flowPositions },
+      }
+      const patch = await apiFetch(`/api/v1/invitations/${id}`, {
+        method: 'PATCH',
+        token,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ settings: nextSettings }),
+      })
+      if (!patch.ok) {
+        const pj = (await patch.json().catch(() => null)) as { error?: string } | null
+        setHeaderUploadErr(pj?.error ?? 'gagal menghapus logo')
+        return
+      }
+      setSettings((s) => ({ ...s, header_image_url: undefined }))
+      await load()
+    } catch {
+      setHeaderUploadErr('tidak terhubung ke API')
+    } finally {
+      setHeaderUploading(false)
+    }
+  }
+
   async function uploadBackgroundImage() {
     if (!token || !id) return
     if (!bgFile) {
@@ -516,6 +546,36 @@ export function InvitationStudio() {
     }
   }
 
+  async function removeBackgroundImage() {
+    if (!token || !id) return
+    setBgUploadErr(null)
+    setBgUploading(true)
+    try {
+      const nextSettings: InvitationSettings = {
+        ...settings,
+        background_image_url: undefined,
+        flow_layout: { nodes: flowPositions },
+      }
+      const patch = await apiFetch(`/api/v1/invitations/${id}`, {
+        method: 'PATCH',
+        token,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ settings: nextSettings }),
+      })
+      if (!patch.ok) {
+        const pj = (await patch.json().catch(() => null)) as { error?: string } | null
+        setBgUploadErr(pj?.error ?? 'gagal menghapus background')
+        return
+      }
+      setSettings((s) => ({ ...s, background_image_url: undefined }))
+      await load()
+    } catch {
+      setBgUploadErr('tidak terhubung ke API')
+    } finally {
+      setBgUploading(false)
+    }
+  }
+
   async function togglePublish(published: boolean) {
     if (!token || !id) return
     setSaving(true)
@@ -553,16 +613,14 @@ export function InvitationStudio() {
         phone: guestPhone.trim() || undefined,
       }),
     })
-    const data = (await res.json()) as { error?: string }
+    const data = (await res.json()) as Guest & { error?: string }
     if (!res.ok) {
       setErr(data.error ?? 'gagal tambah tamu')
       return
     }
     setGuestName('')
     setGuestPhone('')
-    const r = await apiFetch(`/api/v1/invitations/${id}/guests`, { token })
-    const j = (await r.json()) as { guests?: Guest[] }
-    if (r.ok) setGuests(j.guests ?? [])
+    setGuests((prev) => [...prev, data])
   }
 
   const baseUrl = typeof window !== 'undefined' ? `${window.location.origin}/i/` : '/i/'
@@ -904,7 +962,7 @@ export function InvitationStudio() {
                   type="button"
                   className="btn"
                   disabled={headerUploading || !settings.header_image_url}
-                  onClick={() => setSettings((s) => ({ ...s, header_image_url: undefined }))}
+                  onClick={() => void removeHeaderImage()}
                 >
                   Hapus logo
                 </button>
@@ -939,7 +997,7 @@ export function InvitationStudio() {
                   type="button"
                   className="btn"
                   disabled={bgUploading || !settings.background_image_url}
-                  onClick={() => setSettings((s) => ({ ...s, background_image_url: undefined }))}
+                  onClick={() => void removeBackgroundImage()}
                 >
                   Hapus background
                 </button>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { HdPhotoUrlField } from './HdPhotoUrlField'
 
 type Props = {
@@ -93,17 +93,11 @@ function itemsToPayloadLines(text: string): string[] {
 function FeaturesFields({
   payload,
   onPayloadChange,
-  editorVersion,
 }: {
   payload: Record<string, unknown>
   onPayloadChange: (next: Record<string, unknown>) => void
-  editorVersion: string
 }) {
   const [itemsText, setItemsText] = useState(() => parseFeatureItems(payload).join('\n'))
-
-  useEffect(() => {
-    setItemsText(parseFeatureItems(payload).join('\n'))
-  }, [editorVersion])
 
   const patch = (partial: Record<string, unknown>) => {
     onPayloadChange({ ...payload, ...partial })
@@ -529,9 +523,9 @@ export function SlidePayloadEditor({ slideType, payload, onPayloadChange, editor
     case 'features':
       return (
         <FeaturesFields
+          key={editorVersion}
           payload={payload}
           onPayloadChange={onPayloadChange}
-          editorVersion={editorVersion}
         />
       )
 

@@ -26,26 +26,13 @@
   display: flex;
   flex-direction: column;
   background:
-    var(--invite-bg-url),
     radial-gradient(1200px 520px at 20% 12%, rgba(255, 0, 122, 0.22), transparent 62%),
     radial-gradient(900px 420px at 88% 18%, rgba(0, 214, 255, 0.18), transparent 60%),
     radial-gradient(980px 520px at 75% 92%, rgba(255, 214, 0, 0.16), transparent 62%),
     radial-gradient(ellipse 120% 70% at 50% -20%, color-mix(in srgb, var(--invite-accent) 18%, transparent) 0%, transparent 55%),
     linear-gradient(165deg, color-mix(in srgb, var(--invite-accent) 10%, #120a0e) 0%, #1a1418 42%, #0e0a0c 100%);
-  background-size:
-    cover,
-    auto,
-    auto,
-    auto,
-    auto,
-    auto;
-  background-position:
-    center,
-    center,
-    center,
-    center,
-    center,
-    center;
+  background-size: auto;
+  background-position: center;
   background-repeat: no-repeat;
   color: rgba(255, 250, 252, 0.94);
   letter-spacing: 0.01em;
@@ -1339,4 +1326,18 @@
 
 .public-invite.public-invite--theme-rustic {
   background: linear-gradient(165deg, #1c1410 0%, #3d2318 45%, #1f1612 100%);
+}
+
+/* Foto background kustom dari Studio: overlay warna-warni & gelap berada DI ATAS foto agar teks tetap terbaca. */
+.public-invite.public-invite--has-bg {
+  background-color: #120a0e;
+  background-image:
+    radial-gradient(1200px 520px at 20% 12%, rgba(255, 0, 122, 0.22), transparent 62%),
+    radial-gradient(900px 420px at 88% 18%, rgba(0, 214, 255, 0.18), transparent 60%),
+    radial-gradient(980px 520px at 75% 92%, rgba(255, 214, 0, 0.16), transparent 62%),
+    linear-gradient(165deg, rgba(18, 10, 14, 0.62) 0%, rgba(26, 20, 24, 0.56) 45%, rgba(14, 10, 12, 0.72) 100%),
+    var(--invite-bg-url);
+  background-size: auto, auto, auto, auto, cover;
+  background-position: center, center, center, center, center;
+  background-repeat: no-repeat;
 }

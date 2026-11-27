@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"log"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -44,7 +45,9 @@ func RegisterV1(app *fiber.App, cfg config.Config, pool *pgxpool.Pool) {
 			SecretAccessKey: cfg.S3SecretAccessKey,
 			PublicBaseURL:   cfg.S3PublicBaseURL,
 		})
-		if err == nil {
+		if err != nil {
+			log.Printf("s3 storage disabled (config error): %v", err)
+		} else {
 			s3c = s
 		}
 	}

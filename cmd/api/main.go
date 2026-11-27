@@ -13,6 +13,9 @@ import (
 
 func main() {
 	cfg := config.Load()
+	if cfg.Env == "production" && cfg.JWTSecret == "dev-insecure-change-me" {
+		log.Fatal("JWT_SECRET wajib di-set saat ENV=production")
+	}
 	ctx := context.Background()
 
 	var pool *pgxpool.Pool

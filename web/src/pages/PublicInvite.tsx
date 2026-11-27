@@ -5,7 +5,7 @@ import { getToken } from '../auth'
 import { ThemeIcon } from '../components/ThemeIcon'
 import { sanitizeTheme } from '../data/invitationTemplates'
 import { getThemeTypography } from '../data/themeTypography'
-import { buildEventICS, toYouTubeEmbedUrl } from '../lib/weddingInvite'
+import { buildEventICS, isSafeHttpUrl, isSafeMapEmbedUrl, toYouTubeEmbedUrl } from '../lib/weddingInvite'
 import type { GuestWish, InvitationSettings, PublicInvitation, Slide } from '../types'
 import './PublicInvite.css'
 
@@ -296,7 +296,8 @@ function SlideEventDetail({ slide }: { slide: Slide }) {
   const venue = typeof p.venue === 'string' ? p.venue : ''
   const address = typeof p.address === 'string' ? p.address : ''
   const dress = typeof p.dress_code === 'string' ? p.dress_code : ''
-  const mapsUrl = typeof p.maps_url === 'string' ? p.maps_url.trim() : ''
+  const rawMapsUrl = typeof p.maps_url === 'string' ? p.maps_url.trim() : ''
+  const mapsUrl = isSafeHttpUrl(rawMapsUrl) ? rawMapsUrl : ''
   return (
     <article className="slide-inner slide-event">
       <h2 className="slide-event__title">{title}</h2>
@@ -468,12 +469,13 @@ function SlideGuestbookIntro({ slide }: { slide: Slide }) {
 function SlideMap({ slide }: { slide: Slide }) {
   const p = slide.payload
   const label = typeof p.label === 'string' ? p.label : 'Lokasi'
-  const embedUrl = typeof p.embed_url === 'string' ? p.embed_url : ''
+  const rawEmbedUrl = typeof p.embed_url === 'string' ? p.embed_url.trim() : ''
+  const embedUrl = isSafeMapEmbedUrl(rawEmbedUrl) ? rawEmbedUrl : ''
   if (!embedUrl) {
     return (
       <article className="slide-inner">
         <h2>{label}</h2>
-        <p className="muted small">Isi <code>embed_url</code> dengan URL embed Google Maps.</p>
+        <p className="muted small">Isi <code>embed_url</code> dengan URL embed Google Maps yang valid (HTTPS).</p>
         <span className="slide-type">{slide.slide_type}</span>
       </article>
     )
@@ -905,7 +907,11 @@ export function PublicInvite() {
   const accent = inviteSettings?.accent_color?.trim() || '#c76b8f'
   const fontStack = inviteSettings?.font_family?.trim()
   const musicUrl = inviteSettings?.music_url?.trim()
-  const bgUrl = inviteSettings?.background_image_url?.trim()
+  const rawBgUrl = inviteSettings?.background_image_url?.trim() ?? ''
+  const bgUrl = isSafeHttpUrl(rawBgUrl) ? rawBgUrl : ''
+  const safeCssBgUrl = bgUrl
+    ? `url("${bgUrl.replace(/["'()\\]/g, (ch) => encodeURIComponent(ch))}")`
+    : 'none'
   const showTypeLabels = inviteSettings?.show_slide_type_labels === true
   const visualTheme = sanitizeTheme(inviteSettings?.theme)
   const themeTypo = getThemeTypography(visualTheme)
@@ -1000,11 +1006,11 @@ export function PublicInvite() {
 
   return (
     <div
-      className={`public-invite public-invite--theme-${visualTheme}${showTypeLabels ? '' : ' public-invite--hide-types'}`}
+      className={`public-invite public-invite--theme-${visualTheme}${bgUrl ? ' public-invite--has-bg' : ''}${showTypeLabels ? '' : ' public-invite--hide-types'}`}
       style={{
         ['--invite-accent' as string]: accent,
         ['--invite-display' as string]: themeTypo.displayStack,
-        ['--invite-bg-url' as string]: bgUrl ? `url("${bgUrl.replace(/"/g, '%22')}")` : 'none',
+        ['--invite-bg-url' as string]: safeCssBgUrl,
         fontFamily: fontStack || themeTypo.bodyStack,
       }}
     >

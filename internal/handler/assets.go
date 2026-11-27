@@ -5,10 +5,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
-	"mime"
 	"net/http"
-	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/gofiber/fiber/v2"
@@ -65,12 +62,12 @@ func (h *Assets) UploadHeaderImage(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"error": "empty_file"})
 	}
 
-	contentType := sniffContentType(fh.Filename, buf)
-	if !strings.HasPrefix(contentType, "image/") {
+	contentType, ext, ok := validateImageUpload(buf)
+	if !ok {
 		return c.Status(400).JSON(fiber.Map{"error": "unsupported_file_type"})
 	}
 
-	key := buildHeaderImageKey(uid, fh.Filename)
+	key := buildHeaderImageKey(uid, ext)
 	url, err := h.s3.PutPublicObject(c.Context(), key, buf, contentType)
 	if err != nil {
 		return c.Status(500).JSON(fiber.Map{"error": "upload_failed"})
@@ -119,12 +116,12 @@ func (h *Assets) UploadBackgroundImage(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"error": "empty_file"})
 	}
 
-	contentType := sniffContentType(fh.Filename, buf)
-	if !strings.HasPrefix(contentType, "image/") {
+	contentType, ext, ok := validateImageUpload(buf)
+	if !ok {
 		return c.Status(400).JSON(fiber.Map{"error": "unsupported_file_type"})
 	}
 
-	key := buildBackgroundImageKey(uid, fh.Filename)
+	key := buildBackgroundImageKey(uid, ext)
 	url, err := h.s3.PutPublicObject(c.Context(), key, buf, contentType)
 	if err != nil {
 		return c.Status(500).JSON(fiber.Map{"error": "upload_failed"})
@@ -136,11 +133,7 @@ func (h *Assets) UploadBackgroundImage(c *fiber.Ctx) error {
 	})
 }
 
-func buildHeaderImageKey(userID uuid.UUID, filename string) string {
-	ext := strings.ToLower(filepath.Ext(filename))
-	if ext == "" || len(ext) > 10 {
-		ext = ".jpg"
-	}
+func buildHeaderImageKey(userID uuid.UUID, ext string) string {
 	rb := make([]byte, 16)
 	_, _ = rand.Read(rb)
 	rnd := hex.EncodeToString(rb)
@@ -148,22 +141,27 @@ func buildHeaderImageKey(userID uuid.UUID, filename string) string {
 	return fmt.Sprintf("assets/users/%s/header/%d-%s%s", userID.String(), time.Now().Unix(), rnd, ext)
 }
 
-func buildBackgroundImageKey(userID uuid.UUID, filename string) string {
-	ext := strings.ToLower(filepath.Ext(filename))
-	if ext == "" || len(ext) > 10 {
-		ext = ".jpg"
-	}
+func buildBackgroundImageKey(userID uuid.UUID, ext string) string {
 	rb := make([]byte, 16)
 	_, _ = rand.Read(rb)
 	rnd := hex.EncodeToString(rb)
 	return fmt.Sprintf("assets/users/%s/background/%d-%s%s", userID.String(), time.Now().Unix(), rnd, ext)
 }
 
-func sniffContentType(filename string, data []byte) string {
-	ct := mime.TypeByExtension(strings.ToLower(filepath.Ext(filename)))
-	if ct != "" {
-		return ct
+// validateImageUpload memverifikasi magic bytes (bukan ekstensi filename) dan membatasi ke format raster aman.
+func validateImageUpload(data []byte) (contentType, ext string, ok bool) {
+	detected := http.DetectContentType(data)
+	switch detected {
+	case "image/jpeg":
+		return detected, ".jpg", true
+	case "image/png":
+		return detected, ".png", true
+	case "image/webp":
+		return detected, ".webp", true
+	case "image/gif":
+		return detected, ".gif", true
+	default:
+		return "", "", false
 	}
-	return http.DetectContentType(data)
 }
 
